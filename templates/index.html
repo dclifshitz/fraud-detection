@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraud Detection System</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #555; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #28a745; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; transition: background 0.3s; }
+        button:hover { background-color: #218838; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 6px; text-align: center; font-weight: bold; }
+        .fraud { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .safe { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Transaction Inspector</h2>
+    
+    {% if result %}
+    <div class="result {{ result_class }}">
+        Prediction: {{ result }} (Confidence: {{ confidence }})
+    </div>
+    {% endif %}
+
+    <form action="/predict" method="POST">
+        <!-- Defaults based on dataset modes -->
+        <div class="form-group">
+            <label>Amount (USD)</label>
+            <input type="number" step="0.01" name="amt_usd" value="{{ form_data.amt_usd if form_data else '127.61' }}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Is Tangible?</label>
+            <select name="is_tangible">
+                <option value="FALSE" {% if form_data and form_data.is_tangible == 'FALSE' %}selected{% endif %}>FALSE</option>
+                <option value="TRUE" {% if form_data and form_data.is_tangible == 'TRUE' %}selected{% endif %}>TRUE</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Transaction Type</label>
+            <select name="tx_type">
+                <option value="Card" {% if form_data and form_data.tx_type == 'Card' %}selected{% endif %}>Card</option>
+                <option value="ACH" {% if form_data and form_data.tx_type == 'ACH' %}selected{% endif %}>ACH</option>
+                <option value="Wire" {% if form_data and form_data.tx_type == 'Wire' %}selected{% endif %}>Wire</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Time of Day</label>
+            <input type="text" name="time_of_day" value="{{ form_data.time_of_day if form_data else '20:12' }}">
+        </div>
+
+        <div class="form-group">
+            <label>Sender IP Country</label>
+            <input type="text" name="sender_ip_country" value="{{ form_data.sender_ip_country if form_data else 'US' }}">
+        </div>
+
+        <div class="form-group">
+            <label>Receiver IP Country</label>
+            <input type="text" name="receiver_ip_country" value="{{ form_data.receiver_ip_country if form_data else 'US' }}">
+        </div>
+
+        <div class="form-group">
+            <label>Device ID</label>
+            <input type="text" name="device_id" value="{{ form_data.device_id if form_data else 'DEV_2471' }}">
+        </div>
+
+        <div class="form-group">
+            <label>Device Fingerprint Anomaly?</label>
+            <select name="device_fingerprint_anomaly">
+                <option value="FALSE" {% if form_data and form_data.device_fingerprint_anomaly == 'FALSE' %}selected{% endif %}>FALSE</option>
+                <option value="TRUE" {% if form_data and form_data.device_fingerprint_anomaly == 'TRUE' %}selected{% endif %}>TRUE</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Velocity (24h)</label>
+            <input type="number" name="velocity_24h" value="{{ form_data.velocity_24h if form_data else '3' }}">
+        </div>
+
+        <div class="form-group">
+            <label>Distance from Home IP</label>
+            <input type="number" name="distance_from_home_ip" value="{{ form_data.distance_from_home_ip if form_data else '17' }}">
+        </div>
+
+        <div class="form-group">
+            <label>Is Weekend?</label>
+            <select name="is_weekend">
+                <option value="FALSE" {% if form_data and form_data.is_weekend == 'FALSE' %}selected{% endif %}>FALSE</option>
+                <option value="TRUE" {% if form_data and form_data.is_weekend == 'TRUE' %}selected{% endif %}>TRUE</option>
+            </select>
+        </div>
+
+         <div class="form-group">
+            <label>Avg Tx Amt (30d)</label>
+            <input type="number" step="0.01" name="avg_tx_amt_30d" value="{{ form_data.avg_tx_amt_30d if form_data else '16.00' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Failed Login Attempts (Prior)</label>
+            <input type="number" name="failed_login_attempts_prior" value="{{ form_data.failed_login_attempts_prior if form_data else '1' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Account Age (Days)</label>
+            <input type="number" name="account_age_days" value="{{ form_data.account_age_days if form_data else '30' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>Beneficiary is New?</label>
+            <select name="beneficiary_is_new">
+                <option value="TRUE" {% if form_data and form_data.beneficiary_is_new == 'TRUE' %}selected{% endif %}>TRUE</option>
+                <option value="FALSE" {% if form_data and form_data.beneficiary_is_new == 'FALSE' %}selected{% endif %}>FALSE</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Currency</label>
+            <input type="text" name="tx_currency" value="{{ form_data.tx_currency if form_data else 'USD' }}">
+        </div>
+        
+        <div class="form-group">
+            <label>MCC Risk Score (1-5)</label>
+            <input type="number" name="mcc_risk_score" value="{{ form_data.mcc_risk_score if form_data else '2' }}">
+        </div>
+
+        <button type="submit">Check Risk</button>
+    </form>
+</div>
+
+</body>
+</html>
